@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monkey Jump Arcade</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #87ceeb;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: linear-gradient(#87ceeb, #c2f0ff);
+      border: 4px solid black;
+    }
+
+    #info {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(255,255,255,0.8);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">
+    🍌 Monkey Jump Arcade<br>
+    Steuerung: ← → + SPACE
+  </div>
+
+  <canvas id="game" width="900" height="500"></canvas>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const gravity = 0.7;
+
+    const keys = {
+      left: false,
+      right: false,
+      jump: false
+    };
+
+    const monkey = {
+      x: 100,
+      y: 100,
+      width: 40,
+      height: 50,
+      dx: 0,
+      dy: 0,
+      speed: 5,
+      jumpForce: -14,
+      grounded: false,
+      bananas: 0
+    };
+
+    const platforms = [
+      { x: 0, y: 450, width: 900, height: 50 },
+      { x: 200, y: 360, width: 140, height: 20 },
+      { x: 420, y: 300, width: 140, height: 20 },
+      { x: 650, y: 220, width: 140, height: 20 }
+    ];
+
+    const bananas = [
+      { x: 240, y: 320, collected: false },
+      { x: 470, y: 260, collected: false },
+      { x: 700, y: 180, collected: false }
+    ];
+
+    function drawMonkey() {
+      ctx.fillStyle = '#8b4513';
+      ctx.fillRect(monkey.x, monkey.y, monkey.width, monkey.height);
+
+      ctx.fillStyle = '#d2b48c';
+      ctx.fillRect(monkey.x + 10, monkey.y + 10, 20, 20);
+
+      ctx.fillStyle = 'black';
+      ctx.fillRect(monkey.x + 12, monkey.y + 15, 4, 4);
+      ctx.fillRect(monkey.x + 24, monkey.y + 15, 4, 4);
+    }
+
+    function drawPlatforms() {
+      ctx.fillStyle = '#228B22';
+      platforms.forEach(p => {
+        ctx.fillRect(p.x, p.y, p.width, p.height);
+      });
+    }
+
+    function drawBananas() {
+      bananas.forEach(b => {
+        if (!b.collected) {
+          ctx.fillStyle = 'yellow';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    function drawScore() {
+      ctx.fillStyle = 'black';
+      ctx.font = '24px Arial';
+      ctx.fillText('🍌 ' + monkey.bananas, 20, 40);
+    }
+
+    function update() {
+      monkey.dx = 0;
+
+      if (keys.left) monkey.dx = -monkey.speed;
+      if (keys.right) monkey.dx = monkey.speed;
+
+      monkey.x += monkey.dx;
+
+      monkey.dy += gravity;
+      monkey.y += monkey.dy;
+
+      monkey.grounded = false;
+
+      platforms.forEach(platform => {
+        if (
+          monkey.x < platform.x + platform.width &&
+          monkey.x + monkey.width > platform.x &&
+          monkey.y + monkey.height < platform.y + 20 &&
+          monkey.y + monkey.height + monkey.dy >= platform.y
+        ) {
+          monkey.y = platform.y - monkey.height;
+          monkey.dy = 0;
+          monkey.grounded = true;
+        }
+      });
+
+      bananas.forEach(b => {
+        if (!b.collected) {
+          if (
+            monkey.x < b.x + 10 &&
+            monkey.x + monkey.width > b.x - 10 &&
+            monkey.y < b.y + 10 &&
+            monkey.y + monkey.height > b.y - 10
+          ) {
+            b.collected = true;
+            monkey.bananas++;
+          }
+        }
+      });
+
+      if (monkey.y > canvas.height) {
+        monkey.x = 100;
+        monkey.y = 100;
+        monkey.dy = 0;
+      }
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      update();
+
+      drawPlatforms();
+      drawBananas();
+      drawMonkey();
+      drawScore();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.code === 'ArrowLeft') keys.left = true;
+      if (e.code === 'ArrowRight') keys.right = true;
+
+      if (e.code === 'Space') {
+        if (monkey.grounded) {
+          monkey.dy = monkey.jumpForce;
+        }
+      }
+    });
+
+    document.addEventListener('keyup', e => {
+      if (e.code === 'ArrowLeft') keys.left = false;
+      if (e.code === 'ArrowRight') keys.right = false;
+    });
+
+    gameLoop();
+  </script>
+</body>
+</html>
